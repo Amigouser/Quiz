@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Биология — Флеш-карточки</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0d0d0d; --bg2:#141414; --bg3:#1c1c1c;
+  --card-bg:#181818;
+  --gold:#c9a84c; --gold-dim:#8a6f2e; --gold-pale:rgba(201,168,76,.12);
+  --text:#e8e0d0; --text-dim:#7a7060; --text-mid:#b0a898;
+  --border:rgba(201,168,76,.32); --border-hi:rgba(201,168,76,.7);
+  --red:rgba(220,80,60,.9); --red-pale:rgba(220,80,60,.1);
+  --green:rgba(80,190,110,.9); --green-pale:rgba(80,190,110,.1);
+  --r:14px; --card-h:360px;
+}
+
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Manrope',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;
+  padding:0 16px 80px;overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:.55;
+}
+
+/* ── TOP NAV ── */
+.top-nav{
+  width:100%;max-width:780px;
+  display:flex;justify-content:flex-end;gap:8px;
+  padding:20px 0 0;position:relative;z-index:10;
+}
+.nav-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 16px;border-radius:8px;
+  border:1px solid var(--border);background:transparent;
+  color:var(--text-dim);font-family:'Manrope',sans-serif;
+  font-size:12px;font-weight:500;letter-spacing:.06em;
+  cursor:pointer;transition:all .22s;
+}
+.nav-btn:hover{border-color:var(--gold-dim);color:var(--gold);background:var(--gold-pale)}
+.nav-btn.active{border-color:var(--gold);color:var(--gold);background:var(--gold-pale)}
+.nav-btn svg{width:13px;height:13px;flex-shrink:0}
+
+/* ── PAGES ── */
+.page{display:none;width:100%;flex-direction:column;align-items:center}
+.page.visible{display:flex}
+
+/* ══ QUIZ ══════════════════════════════════════════════════════════ */
+header{
+  width:100%;max-width:780px;text-align:center;
+  padding:48px 0 0;position:relative;z-index:1;
+}
+.eyebrow{
+  font-size:11px;font-weight:600;letter-spacing:.35em;
+  text-transform:uppercase;color:var(--gold);opacity:.8;margin-bottom:18px;
+}
+h1{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(40px,8vw,74px);font-weight:300;
+  line-height:1.05;letter-spacing:.04em;color:var(--text);margin-bottom:10px;
+}
+h1 em{color:var(--gold);font-style:italic}
+.subtitle{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(14px,2.5vw,18px);font-weight:300;font-style:italic;
+  color:var(--text-dim);letter-spacing:.06em;margin-bottom:36px;
+}
+.divider{
+  width:100%;max-width:520px;margin:0 auto 36px;
+  display:flex;align-items:center;gap:14px;
+}
+.divider-line{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold-dim),transparent)}
+.divider svg{flex-shrink:0;opacity:.8}
+.progress-wrap{width:100%;max-width:660px;margin-bottom:26px;position:relative;z-index:1}
+.progress-track{height:3px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden}
+.progress-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--gold-dim),var(--gold));
+  border-radius:99px;transition:width .5s cubic-bezier(.4,0,.2,1);
+  box-shadow:0 0 8px rgba(201,168,76,.4);
+}
+.progress-label{display:flex;justify-content:space-between;margin-top:8px}
+.counter{font-size:12px;font-weight:500;letter-spacing:.12em;color:var(--gold);opacity:.75}
+.pct{font-size:11px;color:var(--text-dim);letter-spacing:.08em}
+
+.empty-state{
+  width:100%;max-width:660px;height:var(--card-h);
+  border:1px dashed var(--border);border-radius:var(--r);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;color:var(--text-dim);position:relative;z-index:1;margin-bottom:28px;
+}
+.empty-state svg{opacity:.25}
+.empty-state p{font-size:14px;letter-spacing:.04em}
+.btn-go{
+  padding:10px 20px;border-radius:8px;
+  border:1px solid var(--border);background:transparent;
+  color:var(--gold);font-family:'Manrope',sans-serif;
+  font-size:12px;font-weight:500;letter-spacing:.08em;
+  cursor:pointer;transition:all .22s;
+}
+.btn-go:hover{background:var(--gold-pale)}
+
+.scene{
+  width:100%;max-width:660px;height:var(--card-h);
+  perspective:1400px;cursor:pointer;
+  position:relative;z-index:1;margin-bottom:28px;
+}
+.card{
+  width:100%;height:100%;position:relative;
+  transform-style:preserve-3d;
+  transition:transform .65s cubic-bezier(.4,0,.2,1);
+  border-radius:var(--r);
+}
+.card.flipped{transform:rotateY(180deg)}
+.card-face{
+  position:absolute;inset:0;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border-radius:var(--r);background:var(--card-bg);
+  border:1px solid var(--border);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:40px 48px 32px;transition:border-color .3s,box-shadow .3s;
+}
+.scene:hover .card-face{
+  border-color:var(--border-hi);
+  box-shadow:0 0 40px rgba(201,168,76,.08),inset 0 1px 0 rgba(201,168,76,.1);
+}
+.card-back{transform:rotateY(180deg)}
+.card-face::before,.card-face::after{
+  content:'';position:absolute;width:22px;height:22px;
+  border-color:var(--gold-dim);border-style:solid;opacity:.45;
+}
+.card-face::before{top:14px;left:14px;border-width:1px 0 0 1px}
+.card-face::after{bottom:14px;right:14px;border-width:0 1px 1px 0}
+.face-tag{
+  font-size:10px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;
+  color:var(--gold);opacity:.55;margin-bottom:24px;align-self:flex-start;
+}
+.term{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(26px,5.5vw,50px);font-weight:400;line-height:1.15;
+  text-align:center;color:var(--text);
+  flex:1;display:flex;align-items:center;
+}
+.definition{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(15px,2.8vw,21px);font-weight:300;line-height:1.65;
+  text-align:center;color:var(--text);
+  flex:1;display:flex;align-items:center;letter-spacing:.01em;
+}
+.flip-hint{
+  font-size:11px;font-weight:400;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--text-dim);opacity:.6;align-self:flex-end;
+  display:flex;align-items:center;gap:6px;margin-top:20px;
+}
+.controls{
+  display:flex;align-items:center;gap:12px;
+  position:relative;z-index:1;flex-wrap:wrap;justify-content:center;
+}
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:11px 22px;border-radius:8px;
+  border:1px solid var(--border);background:transparent;
+  color:var(--text-dim);font-family:'Manrope',sans-serif;
+  font-size:13px;font-weight:500;letter-spacing:.05em;
+  cursor:pointer;transition:all .25s;
+}
+.btn:hover{border-color:var(--gold-dim);color:var(--gold);background:var(--gold-pale)}
+.btn:active{transform:scale(.97)}
+.btn-primary{border-color:var(--gold-dim);color:var(--gold);background:var(--gold-pale)}
+.btn-primary:hover{background:rgba(201,168,76,.22);box-shadow:0 0 20px rgba(201,168,76,.1)}
+.btn:disabled{opacity:.22;pointer-events:none}
+
+.scene.sout-l{animation:soutL .26s ease forwards}
+.scene.sout-r{animation:soutR .26s ease forwards}
+.scene.sin-l {animation:sinL  .26s ease forwards}
+.scene.sin-r {animation:sinR  .26s ease forwards}
+@keyframes soutL{to{opacity:0;transform:translateX(-36px)}}
+@keyframes soutR{to{opacity:0;transform:translateX(36px)}}
+@keyframes sinL {from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+@keyframes sinR {from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
+
+/* ══ ADMIN ══════════════════════════════════════════════════════════ */
+.admin-header{
+  width:100%;max-width:900px;
+  padding:44px 0 28px;text-align:center;
+  position:relative;z-index:1;
+}
+.admin-header h2{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(30px,5vw,52px);font-weight:300;
+  letter-spacing:.05em;margin-bottom:8px;
+}
+.admin-header h2 em{color:var(--gold);font-style:italic}
+.admin-header p{font-size:13px;color:var(--text-dim);letter-spacing:.04em}
+
+.admin-wrap{
+  width:100%;max-width:900px;
+  display:grid;grid-template-columns:1fr 340px;gap:24px;
+  position:relative;z-index:1;align-items:start;
+}
+
+/* form */
+.admin-form-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--r);padding:26px;
+  position:sticky;top:24px;
+}
+.form-heading{
+  font-family:'Cormorant Garamond',serif;
+  font-size:20px;font-weight:400;letter-spacing:.06em;
+  color:var(--text);margin-bottom:20px;
+  display:flex;align-items:center;gap:8px;
+}
+.form-heading-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--gold);flex-shrink:0;
+}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{
+  font-size:10px;font-weight:600;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--gold);opacity:.65;
+}
+.field input,.field textarea{
+  background:var(--bg3);border:1px solid rgba(255,255,255,.08);
+  border-radius:8px;padding:11px 13px;
+  color:var(--text);font-family:'Manrope',sans-serif;font-size:14px;
+  outline:none;transition:border-color .2s;resize:vertical;
+}
+.field textarea{min-height:90px;line-height:1.55}
+.field input:focus,.field textarea:focus{border-color:var(--gold-dim)}
+.field input::placeholder,.field textarea::placeholder{color:var(--text-dim);opacity:.55}
+.form-actions{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.btn-save{
+  flex:1;padding:11px 14px;border-radius:8px;
+  border:1px solid var(--gold-dim);background:var(--gold-pale);
+  color:var(--gold);font-family:'Manrope',sans-serif;
+  font-size:13px;font-weight:600;letter-spacing:.06em;
+  cursor:pointer;transition:all .22s;
+}
+.btn-save:hover{background:rgba(201,168,76,.22)}
+.btn-cancel{
+  padding:11px 14px;border-radius:8px;
+  border:1px solid rgba(255,255,255,.08);background:transparent;
+  color:var(--text-dim);font-family:'Manrope',sans-serif;
+  font-size:13px;font-weight:500;cursor:pointer;transition:all .22s;
+  display:none;
+}
+.btn-cancel:hover{border-color:rgba(255,255,255,.2);color:var(--text)}
+.btn-cancel.show{display:block}
+
+/* import */
+.import-wrap{margin-bottom:20px}
+details{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r)}
+details summary{
+  padding:14px 18px;
+  font-size:11px;font-weight:600;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--text-dim);
+  cursor:pointer;outline:none;list-style:none;
+  display:flex;align-items:center;gap:8px;user-select:none;
+}
+details summary::-webkit-details-marker{display:none}
+.sum-arrow{
+  width:16px;height:16px;border-radius:4px;
+  border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);
+  display:flex;align-items:center;justify-content:center;
+  font-size:8px;color:var(--gold-dim);transition:transform .2s;flex-shrink:0;
+}
+details[open] .sum-arrow{transform:rotate(90deg)}
+.import-body{padding:0 18px 18px;display:flex;flex-direction:column;gap:10px}
+.import-note{font-size:11px;color:var(--text-dim);line-height:1.6;letter-spacing:.03em}
+.import-note strong{color:var(--text-mid)}
+.import-ta{
+  background:var(--bg3);border:1px solid rgba(255,255,255,.08);
+  border-radius:8px;padding:12px 13px;
+  color:var(--text);font-family:'Manrope',sans-serif;font-size:13px;
+  outline:none;resize:vertical;min-height:100px;
+  transition:border-color .2s;
+}
+.import-ta:focus{border-color:var(--gold-dim)}
+.btn-import{
+  padding:10px 18px;border-radius:8px;
+  border:1px solid var(--border);background:transparent;
+  color:var(--gold);font-family:'Manrope',sans-serif;
+  font-size:12px;font-weight:600;letter-spacing:.08em;
+  cursor:pointer;transition:all .22s;align-self:flex-start;
+}
+.btn-import:hover{background:var(--gold-pale)}
+
+/* list */
+.list-top{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:12px;flex-wrap:wrap;gap:8px;
+}
+.list-heading{
+  font-family:'Cormorant Garamond',serif;
+  font-size:22px;font-weight:400;letter-spacing:.04em;color:var(--text);
+  display:flex;align-items:center;gap:10px;
+}
+.list-badge{
+  font-family:'Manrope',sans-serif;
+  font-size:11px;letter-spacing:.1em;color:var(--text-dim);
+  background:rgba(255,255,255,.06);padding:3px 10px;border-radius:20px;
+}
+.btn-clear{
+  padding:7px 14px;border-radius:8px;
+  border:1px solid rgba(220,80,60,.2);background:transparent;
+  color:rgba(220,80,60,.65);font-family:'Manrope',sans-serif;
+  font-size:11px;font-weight:500;letter-spacing:.05em;
+  cursor:pointer;transition:all .22s;
+}
+.btn-clear:hover{border-color:var(--red);color:var(--red);background:var(--red-pale)}
+
+.card-list{display:flex;flex-direction:column;gap:8px}
+.list-empty{
+  padding:40px 16px;text-align:center;color:var(--text-dim);font-size:13px;
+  border:1px dashed rgba(255,255,255,.07);border-radius:10px;
+  letter-spacing:.04em;line-height:1.7;
+}
+.card-item{
+  background:var(--bg2);border:1px solid rgba(255,255,255,.06);
+  border-radius:10px;padding:13px 15px;
+  display:flex;align-items:flex-start;gap:11px;
+  transition:border-color .2s,background .2s;
+  animation:fadeIn .3s ease;
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+.card-item:hover{border-color:var(--border);background:var(--bg3)}
+.card-item.editing{border-color:var(--gold-dim);background:rgba(201,168,76,.04)}
+.item-num{font-size:11px;font-weight:600;color:var(--text-dim);min-width:20px;padding-top:2px}
+.item-body{flex:1;min-width:0}
+.item-term{
+  font-family:'Cormorant Garamond',serif;
+  font-size:17px;font-weight:400;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px;
+}
+.item-def{
+  font-size:12px;color:var(--text-dim);line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.item-actions{display:flex;gap:5px;flex-shrink:0;padding-top:1px}
+.icon-btn{
+  width:30px;height:30px;border-radius:6px;
+  border:1px solid rgba(255,255,255,.07);background:transparent;
+  color:var(--text-dim);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .18s;
+}
+.icon-btn:hover{border-color:var(--gold-dim);color:var(--gold);background:var(--gold-pale)}
+.icon-btn.del:hover{border-color:var(--red);color:var(--red);background:var(--red-pale)}
+.icon-btn svg{width:13px;height:13px;pointer-events:none}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:28px;left:50%;
+  transform:translateX(-50%) translateY(14px);
+  background:var(--bg2);border:1px solid var(--border);
+  color:var(--gold);font-size:12px;font-weight:500;
+  letter-spacing:.12em;text-transform:uppercase;
+  padding:10px 20px;border-radius:8px;
+  opacity:0;transition:all .3s;pointer-events:none;z-index:300;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{color:var(--green);border-color:rgba(80,190,110,.3)}
+.toast.err{color:var(--red);border-color:rgba(220,80,60,.3)}
+
+footer{
+  margin-top:56px;text-align:center;
+  color:var(--text-dim);font-size:11px;letter-spacing:.15em;opacity:.3;
+  position:relative;z-index:1;
+}
+footer em{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:13px}
+
+@media(max-width:680px){
+  :root{--card-h:290px}
+  .admin-wrap{grid-template-columns:1fr}
+  .admin-form-card{position:static}
+  header{padding-top:32px}
+  .card-face{padding:28px 22px 20px}
+  .controls{gap:8px}
+  .btn{padding:10px 14px;font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<div class="top-nav">
+  <button class="nav-btn active" id="navQuiz" onclick="showPage('quiz')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+    </svg>
+    Карточки
+  </button>
+  <button class="nav-btn" id="navAdmin" onclick="showPage('admin')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+    </svg>
+    Редактор
+  </button>
+</div>
+
+<!-- ══════════ QUIZ PAGE ══════════ -->
+<div class="page visible" id="pageQuiz">
+  <header>
+    <p class="eyebrow">Флеш-карточки &nbsp;·&nbsp; Биология</p>
+    <h1>Наука<br><em>&amp; Познание</em></h1>
+    <p class="subtitle" id="quizSubtitle">5 класс</p>
+  </header>
+
+  <div class="divider">
+    <div class="divider-line"></div>
+    <svg width="42" height="18" viewBox="0 0 42 18" fill="none">
+      <circle cx="21" cy="9" r="4" stroke="#c9a84c" stroke-width="1"/>
+      <path d="M0 9H14M28 9H42" stroke="#c9a84c" stroke-width=".8"/>
+      <circle cx="21" cy="9" r="1.5" fill="#c9a84c"/>
+      <path d="M17 9L21 5L25 9L21 13Z" stroke="#c9a84c" stroke-width=".7" fill="none"/>
+    </svg>
+    <div class="divider-line"></div>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label">
+      <span class="counter" id="counter"></span>
+      <span class="pct" id="pct"></span>
+    </div>
+  </div>
+
+  <div class="empty-state" id="emptyState" style="display:none">
+    <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+      <rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 10h20M8 2v4M16 2v4"/>
+    </svg>
+    <p>Карточек пока нет</p>
+    <button class="btn-go" onclick="showPage('admin')">Добавить в редакторе →</button>
+  </div>
+
+  <div class="scene" id="scene" onclick="flipCard()" style="display:none">
+    <div class="card" id="card">
+      <div class="card-face card-front">
+        <span class="face-tag">Понятие</span>
+        <div class="term" id="termText"></div>
+        <span class="flip-hint">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M4 12a8 8 0 0 1 14.93-3.93M20 12a8 8 0 0 1-14.93 3.93"/>
+            <polyline points="15 8 19 8 19 4"/><polyline points="9 16 5 16 5 20"/>
+          </svg>
+          нажмите, чтобы перевернуть
+        </span>
+      </div>
+      <div class="card-face card-back">
+        <span class="face-tag">Определение</span>
+        <div class="definition" id="defText"></div>
+        <span class="flip-hint">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M4 12a8 8 0 0 1 14.93-3.93M20 12a8 8 0 0 1-14.93 3.93"/>
+            <polyline points="15 8 19 8 19 4"/><polyline points="9 16 5 16 5 20"/>
+          </svg>
+          нажмите, чтобы перевернуть
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls" id="controls" style="display:none">
+    <button class="btn" id="btnPrev" onclick="navigate(-1)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      Предыдущая
+    </button>
+    <button class="btn btn-primary" onclick="shuffleDeck()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+        <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+      </svg>
+      Перемешать
+    </button>
+    <button class="btn" id="btnNext" onclick="navigate(1)">
+      Следующая
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ══════════ ADMIN PAGE ══════════ -->
+<div class="page" id="pageAdmin">
+  <div class="admin-header">
+    <h2><em>Панель</em> репетитора</h2>
+    <p>Добавляйте и редактируйте карточки — они сразу появляются в квизе</p>
+  </div>
+
+  <div class="admin-wrap">
+
+    <!-- LEFT: list -->
+    <div>
+      <!-- bulk import -->
+      <div class="import-wrap">
+        <details>
+          <summary>
+            <span class="sum-arrow">▶</span>
+            Массовый импорт
+          </summary>
+          <div class="import-body">
+            <p class="import-note">
+              Вставьте список в формате<br>
+              <strong>Термин — Определение</strong><br>
+              каждая пара на новой строке. Разделитель: «—», «-» или «|».
+            </p>
+            <textarea class="import-ta" id="importTa"
+              placeholder="Клетка — Элементарная единица живого&#10;Ядро — Содержит ДНК&#10;Фотосинтез | Образование органики из CO₂"></textarea>
+            <button class="btn-import" onclick="importCards()">Импортировать</button>
+          </div>
+        </details>
+      </div>
+
+      <!-- list header -->
+      <div class="list-top">
+        <div class="list-heading">
+          Карточки <span class="list-badge" id="listCount">0</span>
+        </div>
+        <button class="btn-clear" onclick="clearAll()">Удалить все</button>
+      </div>
+
+      <div class="card-list" id="cardList"></div>
+    </div>
+
+    <!-- RIGHT: form -->
+    <div class="admin-form-card">
+      <div class="form-heading">
+        <div class="form-heading-dot"></div>
+        <span id="formTitle">Новая карточка</span>
+      </div>
+
+      <div class="field">
+        <label>Термин / понятие</label>
+        <input type="text" id="inpTerm" placeholder="Например: Фотосинтез" maxlength="120">
+      </div>
+      <div class="field">
+        <label>Определение</label>
+        <textarea id="inpDef" placeholder="Краткое и точное определение…" maxlength="600"></textarea>
+      </div>
+      <div class="form-actions">
+        <button class="btn-save" onclick="saveCard()">
+          <span id="btnSaveLabel">Сохранить</span>
+        </button>
+        <button class="btn-cancel" id="btnCancel" onclick="cancelEdit()">Отмена</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer>
+  <em>Ernst Haeckel · Kunstformen der Natur · 1904</em><br>
+  <span style="font-size:10px;margin-top:4px;display:block;">Биология — флеш-карточки</span>
+</footer>
+
+<script>
+/* ══════════════════════════════════════════════════════════════════
+   STORAGE
+══════════════════════════════════════════════════════════════════ */
+const KEY = 'bio_flashcards_v1';
+
+const DEFAULTS = [
+  {term:"Биология",        def:"Наука о живой природе, изучающая строение, жизнедеятельность, разнообразие и взаимосвязи живых организмов."},
+  {term:"Клетка",          def:"Элементарная структурно-функциональная единица всех живых организмов."},
+  {term:"Ядро",            def:"Органоид клетки, содержащий ДНК и управляющий всеми процессами жизнедеятельности."},
+  {term:"Цитоплазма",      def:"Внутренняя жидкая среда клетки, в которой находятся органоиды."},
+  {term:"Хлоропласт",      def:"Органоид растительной клетки, в котором происходит фотосинтез; содержит хлорофилл."},
+  {term:"Митохондрия",     def:"Органоид клетки, в котором синтезируется АТФ — основной источник энергии."},
+  {term:"Фотосинтез",      def:"Образование органических веществ из CO₂ и воды с использованием энергии света."},
+  {term:"Экология",        def:"Наука, изучающая взаимоотношения организмов друг с другом и со средой."},
+  {term:"Экосистема",      def:"Совокупность живых организмов и неживой среды, взаимодействующих как единое целое."},
+  {term:"Продуценты",      def:"Организмы, создающие органику из неорганических веществ — преимущественно растения."},
+  {term:"Консументы",      def:"Организмы, потребляющие готовые органические вещества: животные и часть грибов."},
+  {term:"Редуценты",       def:"Организмы, разлагающие органические остатки до неорганики: бактерии и грибы."},
+  {term:"Царство",         def:"Высшая систематическая категория: Животные, Растения, Грибы, Бактерии."},
+  {term:"Бактерии",        def:"Одноклеточные прокариоты без оформленного ядра — древнейшие организмы Земли."},
+  {term:"Грибы",           def:"Царство организмов с признаками растений и животных; гетеротрофы."},
+  {term:"Хромосома",       def:"Структура ядра клетки, несущая гены в молекуле ДНК."},
+  {term:"ДНК",             def:"Молекула, хранящая наследственную информацию клетки."},
+  {term:"Вирус",           def:"Неклеточная форма жизни, размножающаяся только внутри клетки-хозяина."},
+  {term:"Организм",        def:"Живое тело с обменом веществ, ростом, размножением и раздражимостью."},
+  {term:"Покрытосеменные", def:"Отдел растений, семена которых заключены в плод; самая многочисленная группа."},
+];
+
+function load() {
+  try { const r = localStorage.getItem(KEY); if(r) return JSON.parse(r); } catch(e){}
+  return DEFAULTS.map((c,i)=>({...c,id:i+1}));
+}
+function persist() { localStorage.setItem(KEY, JSON.stringify(cards)); }
+
+let cards  = load();
+let nextId = cards.length ? Math.max(...cards.map(c=>c.id))+1 : 1;
+
+/* ══════════════════════════════════════════════════════════════════
+   QUIZ
+══════════════════════════════════════════════════════════════════ */
+let deck=[], cur=0, flipped=false, animating=false;
+
+function quizInit(){
+  deck=[...cards]; cur=0; flipped=false; quizRender();
+}
+function quizRender(){
+  const has = deck.length>0;
+  el('emptyState').style.display = has?'none':'flex';
+  el('scene').style.display      = has?'block':'none';
+  el('controls').style.display   = has?'flex':'none';
+  el('progressWrap').style.visibility = has?'visible':'hidden';
+  if(!has) return;
+
+  const c = deck[cur];
+  el('termText').textContent = c.term;
+  el('defText').textContent  = c.def;
+  flipped=false; el('card').classList.remove('flipped');
+
+  const p = Math.round(((cur+1)/deck.length)*100);
+  el('progressFill').style.width = p+'%';
+  el('counter').textContent = `${cur+1} / ${deck.length}`;
+  el('pct').textContent     = p+'%';
+  el('btnPrev').disabled    = cur===0;
+  el('btnNext').disabled    = cur===deck.length-1;
+  el('quizSubtitle').textContent = `5 класс — ${deck.length} карточек`;
+}
+function flipCard(){
+  if(animating) return;
+  flipped=!flipped;
+  el('card').classList.toggle('flipped',flipped);
+}
+function navigate(dir){
+  if(animating) return;
+  const n=cur+dir;
+  if(n<0||n>=deck.length) return;
+  animating=true;
+  const scene=el('scene');
+  const oc=dir>0?'sout-l':'sout-r', ic=dir>0?'sin-l':'sin-r';
+  scene.classList.add(oc);
+  setTimeout(()=>{
+    scene.classList.remove(oc); cur=n; quizRender();
+    scene.classList.add(ic);
+    setTimeout(()=>{ scene.classList.remove(ic); animating=false; },260);
+  },240);
+}
+function shuffleDeck(){
+  for(let i=deck.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [deck[i],deck[j]]=[deck[j],deck[i]];
+  }
+  cur=0; quizRender(); toast('Колода перемешана');
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   ADMIN
+══════════════════════════════════════════════════════════════════ */
+let editId = null;
+
+function resetForm(){
+  editId=null;
+  el('inpTerm').value='';
+  el('inpDef').value='';
+  el('formTitle').textContent='Новая карточка';
+  el('btnSaveLabel').textContent='Сохранить';
+  el('btnCancel').classList.remove('show');
+  document.querySelectorAll('.card-item').forEach(x=>x.classList.remove('editing'));
+}
+function startEdit(id){
+  const c=cards.find(x=>x.id===id); if(!c) return;
+  editId=id;
+  el('inpTerm').value=c.term;
+  el('inpDef').value=c.def;
+  el('formTitle').textContent='Редактировать';
+  el('btnSaveLabel').textContent='Обновить';
+  el('btnCancel').classList.add('show');
+  document.querySelectorAll('.card-item').forEach(x=>
+    x.classList.toggle('editing', +x.dataset.id===id));
+  document.querySelector('.admin-form-card')
+    .scrollIntoView({behavior:'smooth',block:'nearest'});
+  el('inpTerm').focus();
+}
+function cancelEdit(){ resetForm(); }
+
+function saveCard(){
+  const term = el('inpTerm').value.trim();
+  const def  = el('inpDef').value.trim();
+  if(!term||!def){ toast('Заполните оба поля','err'); return; }
+  if(editId!==null){
+    const idx=cards.findIndex(c=>c.id===editId);
+    if(idx!==-1){ cards[idx].term=term; cards[idx].def=def; }
+    toast('Карточка обновлена','ok');
+  } else {
+    cards.push({id:nextId++,term,def});
+    toast('Карточка добавлена','ok');
+  }
+  persist(); resetForm(); renderList(); quizInit();
+}
+function deleteCard(id){
+  if(!confirm('Удалить карточку?')) return;
+  cards=cards.filter(c=>c.id!==id);
+  persist();
+  if(editId===id) resetForm();
+  renderList(); quizInit();
+  toast('Удалено');
+}
+function clearAll(){
+  if(!confirm(`Удалить все ${cards.length} карточек?`)) return;
+  cards=[]; nextId=1; persist();
+  resetForm(); renderList(); quizInit();
+  toast('Все карточки удалены');
+}
+function importCards(){
+  const raw=el('importTa').value.trim(); if(!raw) return;
+  const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean);
+  let count=0;
+  lines.forEach(line=>{
+    const m=line.match(/\s([—\-|])\s/);
+    if(!m) return;
+    const idx=line.indexOf(m[0]);
+    const term=line.slice(0,idx).trim();
+    const def=line.slice(idx+m[0].length).trim();
+    if(term&&def){ cards.push({id:nextId++,term,def}); count++; }
+  });
+  if(count>0){
+    persist(); renderList(); quizInit();
+    el('importTa').value='';
+    toast(`Добавлено: ${count} карточек`,'ok');
+  } else {
+    toast('Формат не распознан','err');
+  }
+}
+
+function renderList(){
+  const wrap=el('cardList');
+  el('listCount').textContent=cards.length;
+  if(!cards.length){
+    wrap.innerHTML=`<div class="list-empty">Карточек нет.<br>Добавьте первую с помощью формы →</div>`;
+    return;
+  }
+  wrap.innerHTML=cards.map((c,i)=>`
+    <div class="card-item" data-id="${c.id}">
+      <span class="item-num">${i+1}</span>
+      <div class="item-body">
+        <div class="item-term">${esc(c.term)}</div>
+        <div class="item-def">${esc(c.def)}</div>
+      </div>
+      <div class="item-actions">
+        <button class="icon-btn" onclick="startEdit(${c.id})" title="Редактировать">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </button>
+        <button class="icon-btn del" onclick="deleteCard(${c.id})" title="Удалить">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   PAGE SWITCHING
+══════════════════════════════════════════════════════════════════ */
+function showPage(p){
+  el('pageQuiz').classList.toggle('visible',p==='quiz');
+  el('pageAdmin').classList.toggle('visible',p==='admin');
+  el('navQuiz').classList.toggle('active',p==='quiz');
+  el('navAdmin').classList.toggle('active',p==='admin');
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════════════════════ */
+function el(id){ return document.getElementById(id) }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+let toastTimer;
+function toast(msg, type=''){
+  const t=el('toast');
+  t.textContent=msg;
+  t.className='toast show'+(type?' '+type:'');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2300);
+}
+
+/* ── keyboard ── */
+document.addEventListener('keydown',e=>{
+  if(!el('pageQuiz').classList.contains('visible')) return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
+  if(e.key==='ArrowRight'||e.key==='ArrowDown') navigate(1);
+  if(e.key==='ArrowLeft' ||e.key==='ArrowUp')   navigate(-1);
+  if(e.key===' '||e.key==='Enter'){ e.preventDefault(); flipCard(); }
+});
+
+/* ── swipe ── */
+let tx=0;
+el('scene').addEventListener('touchstart',e=>{tx=e.changedTouches[0].clientX},{passive:true});
+el('scene').addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx;
+  if(Math.abs(dx)>50) navigate(dx<0?1:-1);
+},{passive:true});
+
+/* ── BOOT ── */
+renderList();
+quizInit();
+</script>
+</body>
+</html>
